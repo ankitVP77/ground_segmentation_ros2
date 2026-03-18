@@ -37,7 +37,7 @@ def generate_launch_description():
     declared_arguments.append(
         DeclareLaunchArgument(
             "pointcloud_topic",
-            default_value="/ground_segmentation/input_pointcloud",
+            default_value="/ouster/points",
             description="Topic name for the pointcloud",
         )
     )
@@ -45,7 +45,7 @@ def generate_launch_description():
     declared_arguments.append(
         DeclareLaunchArgument(
             "imu_topic",
-            default_value="/ground_segmentation/input_imu",
+            default_value="/ouster/imu",
             description="Topic name for the imu",
         )
     )

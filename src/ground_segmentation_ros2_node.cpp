@@ -8,6 +8,7 @@
 #include "pcl_conversions/pcl_conversions.h"
 #include <pcl/filters/extract_indices.h>
 #include <pcl/common/transforms.h>
+#include <pcl/console/print.h>
 
 #include "tf2_ros/buffer.h"
 #include "tf2_ros/transform_listener.h"
@@ -57,8 +58,9 @@ public:
         publisher_raw_points = this->create_publisher<sensor_msgs::msg::PointCloud2>("/ground_segmentation/raw_points", 10);
 
         if (this->get_parameter("use_imu_orientation").as_bool()){
-            subscriber_synced_pointcloud = std::make_shared<message_filters::Subscriber<sensor_msgs::msg::PointCloud2>>(this, "/ground_segmentation/input_pointcloud");
-            subscriber_synced_imu = std::make_shared<message_filters::Subscriber<sensor_msgs::msg::Imu>>(this, "/ground_segmentation/input_imu");
+            auto sensor_data_qos = rclcpp::SensorDataQoS();
+            subscriber_synced_pointcloud = std::make_shared<message_filters::Subscriber<sensor_msgs::msg::PointCloud2>>(this, "/ground_segmentation/input_pointcloud", sensor_data_qos.get_rmw_qos_profile());
+            subscriber_synced_imu = std::make_shared<message_filters::Subscriber<sensor_msgs::msg::Imu>>(this, "/ground_segmentation/input_imu", sensor_data_qos.get_rmw_qos_profile());
  
             auto imu_sub_ptr = subscriber_synced_imu->getSubscriber();
             auto pc_sub_ptr  = subscriber_synced_pointcloud->getSubscriber();
@@ -71,7 +73,7 @@ public:
         }
         else {
             subscriber_pointcloud = this->create_subscription<sensor_msgs::msg::PointCloud2>(
-                "/ground_segmentation/input_pointcloud", 10, std::bind(&GroundSegmentatioNode::callback, this, std::placeholders::_1));
+                "/ground_segmentation/input_pointcloud", rclcpp::SensorDataQoS(), std::bind(&GroundSegmentatioNode::callback, this, std::placeholders::_1));
             checkSubscriptionConnection(subscriber_pointcloud, "Pointcloud2", this->get_logger());
         }
 
@@ -294,6 +296,10 @@ private:
 
 int main(int argc, char** argv) {
     rclcpp::init(argc, argv);
+
+    // suppress PCL printing to console
+    pcl::console::setVerbosityLevel(pcl::console::L_ALWAYS);
+
     rclcpp::NodeOptions options;
     options.allow_undeclared_parameters(true);
     options.automatically_declare_parameters_from_overrides(true);
